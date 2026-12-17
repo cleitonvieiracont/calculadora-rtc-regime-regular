@@ -81,6 +81,8 @@ demais; ele aparece em `itens.csv` com o código e a descrição do erro.
 
 ## O que a ferramenta ainda não cobre
 
-- Simples Nacional (API 8082) e Split Payment (8081): sem cliente de simulação ainda.
+- Simples Nacional (API 8082) e Split Payment (8081): sem cliente de simulação ainda. No Simples, o endpoint por item
+  está obsoleto; use `POST http://localhost:8082/api/calculadora/observabilidade/simples-nacional/nao-assistido`
+  com `aliquotasEfetivas`.
 - Créditos, preço e margem: a calculadora só calcula o débito por item; o confronto débito × crédito e o
   comparativo com PIS/COFINS/ICMS/ISS atuais ficam para a camada de análise.

@@ -18,6 +18,7 @@ PORTA_UI=${PORTA_UI:-8088}
 API=http://localhost:8080/api/calculadora
 
 erro() { echo "ERRO: $*" >&2; exit 1; }
+DIR_PACOTE=""   # pasta temporária própria (não usar $TMP: o ambiente já define TMP=/tmp)
 
 command -v docker >/dev/null || erro "Docker não encontrado. No Mac, instale o Docker Desktop (com Rosetta ligado)."
 
@@ -43,15 +44,15 @@ if ! docker image inspect "$IMAGEM" >/dev/null 2>&1; then
 
   TAR=$ORIGEM
   if [[ "$ORIGEM" == *.zip ]]; then
-    TMP=$(mktemp -d)
+    DIR_PACOTE=$(mktemp -d)
     echo "Extraindo calculadora.tar.gz de $ORIGEM ..."
-    unzip -q -o "$ORIGEM" calculadora.tar.gz versoes.txt -d "$TMP"
-    TAR=$TMP/calculadora.tar.gz
-    sed -n '1,4p' "$TMP/versoes.txt" || true
+    unzip -q -o "$ORIGEM" calculadora.tar.gz versoes.txt -d "$DIR_PACOTE"
+    TAR=$DIR_PACOTE/calculadora.tar.gz
+    sed -n '1,4p' "$DIR_PACOTE/versoes.txt" || true
   fi
   echo "Importando a imagem (leva alguns minutos na primeira vez)..."
   docker import "$TAR" "$IMAGEM" >/dev/null
-  [ -n "${TMP:-}" ] && rm -rf "$TMP"
+  if [ -n "$DIR_PACOTE" ]; then rm -rf "$DIR_PACOTE"; fi
 fi
 
 # 2) Cria ou reinicia o container
