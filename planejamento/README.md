@@ -1,0 +1,86 @@
+# Planejamento da reforma tributária com a Calculadora oficial
+
+Ferramentas do escritório para simular CBS/IBS dos clientes com a Calculadora de Tributos da RFB/Serpro
+(pacote offline 27/11/2026: API regime geral 1.7.3, banco V0074, Simples Nacional 1.0.2, Split Payment).
+
+> **Resultado é simulação.** O banco do pacote offline tem "vigências antecipadas para testes" (ver `versoes.txt`
+> do pacote). A partir de fatos geradores em 2027 a API calcula com as alíquotas nominais que **nós** informamos
+> e marca o item como `CALCULO_SIMULADO`.
+
+> **Este repositório é público.** Dados de clientes ficam fora do git (o `.gitignore` já bloqueia
+> `planejamento/clientes/*`, exceto o exemplo). Guarde as pastas reais na pasta compartilhada do projeto
+> (`/mnt/project-files/clientes/<cliente>/`) ou no seu computador.
+
+## 1. Subir a calculadora
+
+Precisa de Docker (no Mac Apple Silicon: Docker Desktop com Rosetta ligado; a imagem é x86-64 e roda emulada).
+
+```bash
+./planejamento/subir-calculadora.sh                     # procura o calculadora.zip sozinho
+./planejamento/subir-calculadora.sh ~/Calculadora/calculadora.zip
+```
+
+O script importa a imagem (só na primeira vez), cria/reinicia o container e espera a API responder.
+
+| O quê | Endereço |
+|---|---|
+| Interface web | http://localhost:8088 (troque com `PORTA_UI=...`) |
+| API Regime Geral | http://localhost:8080/api/calculadora (Swagger em `/api/swagger-ui.html`) |
+| API Split Payment | http://localhost:8081 |
+| API Simples Nacional | http://localhost:8082 |
+
+Parar: `docker stop calculadora-container`. Subir de novo: rode o script outra vez.
+
+## 2. Montar a pasta do cliente
+
+Copie `planejamento/clientes/_exemplo/` e preencha:
+
+- **`cliente.json`**: UF, município (código IBGE de 7 dígitos) e os **cenários**. Cada cenário é uma data de fato
+  gerador; os mesmos itens rodam em todas, o que permite comparar a transição ano a ano.
+  O campo `aliquotas` permite usar alíquotas próprias do cliente para um ano (mesmo formato de `aliquotas.json`).
+- **`operacoes.csv`** (separador `;`, pode abrir e salvar no Excel): uma linha por item ou grupo de produtos/serviços.
+
+| Coluna | Obrigatória | Observação |
+|---|---|---|
+| numero | sim | sequencial |
+| descricao | não | só para o relatório |
+| ncm / nbs | uma das duas | NCM para mercadoria, NBS para serviço (pontos são removidos) |
+| cst, cClassTrib | sim | ex.: `000`/`000001` integral; `200`/`200028` educação (redução 60%) |
+| baseCalculo | sim | aceita `1.234,56` |
+| quantidade, unidade | quando a classificação pedir | ex.: cesta básica |
+
+Casos com Imposto Seletivo, `tributacaoRegular` ou componentes de base: use `operacoes.json` com a lista de itens
+no formato da API (ver `docs/exemplos.md`); ele tem prioridade sobre o CSV.
+
+## 3. Alíquotas nominais (pendente de definição)
+
+`planejamento/aliquotas.json` tem um bloco por ano (2027 a 2033) com valores `null`. A API **exige** essas alíquotas
+para fato gerador a partir de 2027 e **proíbe** antes disso; o script respeita as duas regras e para com uma
+mensagem clara se faltar algum ano. Preencha com a fonte adotada pelo escritório e registre-a no campo `fonte`.
+
+Para um teste técnico existe `aliquotas.exemplo.json`, com os valores do exemplo da documentação da RFB
+(não são alíquotas oficiais).
+
+## 4. Rodar a simulação
+
+```bash
+python3 planejamento/simular.py /mnt/project-files/clientes/acme
+python3 planejamento/simular.py planejamento/clientes/_exemplo --aliquotas planejamento/aliquotas.exemplo.json
+python3 planejamento/simular.py PASTA --cenario 2027        # só um cenário
+```
+
+Saídas em `<cliente>/resultados/`:
+
+- `resumo.csv`: um cenário por linha (base, CBS, IBS, IS, carga sobre a base, se foi simulado, versões da API e do banco).
+- `<cenario>/itens.csv`: por item, alíquota nominal, redução, alíquota efetiva e valores de CBS, IBS UF e IBS municipal,
+  com os erros da API quando houver.
+- `<cenario>/requisicao.json` e `resposta.json`: o que foi enviado e a resposta completa, com a memória de cálculo.
+
+O script usa o endpoint de observabilidade: um item com erro (ex.: NCM não vinculada à cClassTrib) não derruba os
+demais; ele aparece em `itens.csv` com o código e a descrição do erro.
+
+## O que a ferramenta ainda não cobre
+
+- Simples Nacional (API 8082) e Split Payment (8081): sem cliente de simulação ainda.
+- Créditos, preço e margem: a calculadora só calcula o débito por item; o confronto débito × crédito e o
+  comparativo com PIS/COFINS/ICMS/ISS atuais ficam para a camada de análise.

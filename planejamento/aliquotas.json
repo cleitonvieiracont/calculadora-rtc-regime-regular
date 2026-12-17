@@ -1,0 +1,13 @@
+{
+  "_leia": "Alíquotas NOMINAIS em % (antes de reduções), exigidas pela API para fato gerador a partir de 2027. Antes de 2027 a API usa as alíquotas de teste do próprio banco e proíbe informar. Valores em null = PENDENTE de definição pelo escritório. Um cliente pode sobrescrever um ano no campo 'aliquotas' do cliente.json.",
+  "fonte": "PENDENTE",
+  "por_ano": {
+    "2027": { "cbs": null, "ibsEstadual": null, "ibsMunicipal": null },
+    "2028": { "cbs": null, "ibsEstadual": null, "ibsMunicipal": null },
+    "2029": { "cbs": null, "ibsEstadual": null, "ibsMunicipal": null },
+    "2030": { "cbs": null, "ibsEstadual": null, "ibsMunicipal": null },
+    "2031": { "cbs": null, "ibsEstadual": null, "ibsMunicipal": null },
+    "2032": { "cbs": null, "ibsEstadual": null, "ibsMunicipal": null },
+    "2033": { "cbs": null, "ibsEstadual": null, "ibsMunicipal": null }
+  }
+}

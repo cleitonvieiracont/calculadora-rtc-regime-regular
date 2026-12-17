@@ -25,3 +25,11 @@ replay_pid*
 
 # build
 .mirror-manifest
+
+# Planejamento (Rota Tributária): o repositório é PÚBLICO.
+# Dados de clientes nunca entram no git; só a pasta de exemplo.
+planejamento/clientes/*
+!planejamento/clientes/_exemplo/
+planejamento/clientes/_exemplo/resultados/*
+!planejamento/clientes/_exemplo/resultados/.gitkeep
+__pycache__/
