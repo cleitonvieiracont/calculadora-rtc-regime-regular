@@ -52,11 +52,20 @@ Copie `planejamento/clientes/_exemplo/` e preencha:
 Casos com Imposto Seletivo, `tributacaoRegular` ou componentes de base: use `operacoes.json` com a lista de itens
 no formato da API (ver `docs/exemplos.md`); ele tem prioridade sobre o CSV.
 
-## 3. Alíquotas nominais (pendente de definição)
+## 3. Alíquotas nominais (sempre da fonte oficial mais atual)
 
-`planejamento/aliquotas.json` tem um bloco por ano (2027 a 2033) com valores `null`. A API **exige** essas alíquotas
-para fato gerador a partir de 2027 e **proíbe** antes disso; o script respeita as duas regras e para com uma
-mensagem clara se faltar algum ano. Preencha com a fonte adotada pelo escritório e registre-a no campo `fonte`.
+`planejamento/aliquotas.json` tem um bloco por ano (2027 a 2033) com `cbs`, `ibsEstadual`, `ibsMunicipal`,
+`status` (`oficial`, `provisoria` ou `sem_referencia`), `fonte`, `link` e `consultado_em`.
+
+Regra do escritório: **antes de cada simulação**, conferir a versão mais atual em fonte oficial (Receita Federal,
+resoluções do Senado no DOU, LC 214/2025 no Planalto) e atualizar o arquivo. Se o ano ainda não tem publicação,
+repete-se a referência oficial mais recente com `status: provisoria`; se não houver nada utilizável, fica `null`
+e o script para com a explicação. O script avisa quando a consulta tem mais de 7 dias e grava status, fonte,
+link e data no `resumo.csv` de cada cenário.
+
+Pontos que a API não faz sozinha:
+- informe a alíquota **já com o redutor de 0,1 p.p. da CBS** de 2027-2028 (ela usa o valor recebido como está);
+- antes de 2027 a API proíbe alíquotas informadas e usa as do próprio banco de teste.
 
 Para um teste técnico existe `aliquotas.exemplo.json`, com os valores do exemplo da documentação da RFB
 (não são alíquotas oficiais).

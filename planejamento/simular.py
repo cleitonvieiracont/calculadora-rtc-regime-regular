@@ -86,18 +86,33 @@ def ler_itens(pasta):
     return itens, descricoes
 
 
+DIAS_VALIDADE_CONSULTA = 7
+
+
 def aliquotas_do_ano(ano, cliente, arq_aliquotas):
-    """Alíquotas nominais (%) para o ano: o cliente.json pode sobrescrever o arquivo geral."""
+    """Alíquotas nominais (%) do ano e os dados da fonte. O cliente.json pode sobrescrever o arquivo geral."""
     tabela = ler_json(arq_aliquotas).get("por_ano", {})
     aliq = dict(tabela.get(str(ano)) or {})
     aliq.update((cliente.get("aliquotas") or {}).get(str(ano)) or {})
     faltando = [k for k in ("cbs", "ibsEstadual", "ibsMunicipal") if aliq.get(k) in (None, "")]
     if faltando:
         erro(
-            f"para fato gerador em {ano} a API exige alíquotas nominais e faltam {', '.join(faltando)}. "
-            f"Preencha o ano {ano} em {arq_aliquotas} (ou em 'aliquotas' no cliente.json)."
+            f"para fato gerador em {ano} a API exige alíquotas nominais e faltam {', '.join(faltando)} "
+            f"({aliq.get('fonte') or 'sem fonte'}). Atualize o ano {ano} em {arq_aliquotas} a partir de fonte oficial."
         )
-    return {k: Decimal(str(aliq[k])) for k in ("cbs", "ibsEstadual", "ibsMunicipal")}
+    consultado = aliq.get("consultado_em", "")
+    try:
+        idade = (datetime.now().date() - datetime.fromisoformat(consultado).date()).days
+    except ValueError:
+        idade = None
+    if idade is None or idade > DIAS_VALIDADE_CONSULTA:
+        print(f"AVISO: alíquotas de {ano} consultadas em {consultado or '?'}: confira a fonte oficial antes de usar o resultado.")
+    valores = {k: Decimal(str(aliq[k])) for k in ("cbs", "ibsEstadual", "ibsMunicipal")}
+    fonte = {
+        "status_aliquotas": aliq.get("status", ""), "fonte_aliquotas": aliq.get("fonte", ""),
+        "link_fonte": aliq.get("link", ""), "consultado_em": consultado,
+    }
+    return valores, fonte
 
 
 def chamar_api(api, corpo):
@@ -158,7 +173,16 @@ def linhas_itens(resposta, descricoes):
         }
 
 
-COLUNAS_TEXTO = {"descricao", "erros", "cst", "cClassTrib", "estado", "cenario", "dhFatoGerador",
+def aliq_txt(resposta, grupo, campo):
+    """Alíquota nominal usada no primeiro item calculado (todas são iguais no cenário)."""
+    for obj in resposta.get("objetos", []):
+        v = g(obj, "tribCalc", "IBSCBS", "gIBSCBS", grupo, campo)
+        if v:
+            return v
+    return ""
+
+
+COLUNAS_TEXTO = {"status_aliquotas", "fonte_aliquotas", "link_fonte", "consultado_em", "descricao", "erros", "cst", "cClassTrib", "estado", "cenario", "dhFatoGerador",
                  "simulado", "versao_api", "versao_banco"}
 
 
@@ -211,8 +235,9 @@ def main():
         dh = cen["dhFatoGerador"]
         ano = datetime.fromisoformat(dh).year
         itens = json.loads(json.dumps(itens_base, default=str))
+        fonte = {"status_aliquotas": "banco da calculadora (2026)", "fonte_aliquotas": "", "link_fonte": "", "consultado_em": ""}
         if ano >= 2027:
-            aliq = aliquotas_do_ano(ano, cliente, a.aliquotas)
+            aliq, fonte = aliquotas_do_ano(ano, cliente, a.aliquotas)
             for i in itens:
                 i.setdefault("aliquotasNominais", {}).update({k: str(v) for k, v in aliq.items()})
         else:  # antes de 2027 a API proíbe alíquotas informadas
@@ -241,6 +266,9 @@ def main():
             "base": base, "vCBS": vcbs, "vIBS": vibs, "vIS": dec(g(resposta, "total", "tribCalc", "ISTot", "vIS")),
             "total_CBS_IBS": vcbs + vibs,
             "carga_%_sobre_base": ((vcbs + vibs) / base * 100).quantize(Decimal("0.01")) if base else "",
+            "pCBS": aliq_txt(resposta, "gCBS", "pCBS"), "pIBSUF": aliq_txt(resposta, "gIBSUF", "pIBSUF"),
+            "pIBSMun": aliq_txt(resposta, "gIBSMun", "pIBSMun"),
+            **fonte,
             "simulado": "sim" if "x-warning-dados-simulados" in {k.lower() for k in cab} else "não",
             "versao_api": cab.get("X-CALC-APP-VERSION", ""), "versao_banco": cab.get("X-CALC-DB-VERSION", ""),
         })
