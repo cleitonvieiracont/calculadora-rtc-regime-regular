@@ -1,0 +1,7 @@
+{
+  "_leia": "SOMENTE PARA TESTE TÉCNICO. Valores copiados do exemplo da documentação da RFB (docs/exemplos.md). Não são alíquotas oficiais. Use: simular.py PASTA --aliquotas planejamento/aliquotas.exemplo.json",
+  "fonte": "docs/exemplos.md (exemplo da RFB)",
+  "por_ano": {
+    "2027": { "cbs": 8.8, "ibsEstadual": 0.05, "ibsMunicipal": 0.05 }
+  }
+}

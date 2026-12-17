@@ -1,0 +1,13 @@
+{
+  "nome": "Cliente de exemplo (dados fictícios)",
+  "cnpj": "",
+  "regime_atual": "Lucro Real",
+  "uf": "RS",
+  "municipio": 4314902,
+  "observacoes": "municipio = código IBGE de 7 dígitos (4314902 = Porto Alegre). Cada cenário roda os mesmos itens numa data de fato gerador.",
+  "cenarios": [
+    { "nome": "2026-teste",  "dhFatoGerador": "2026-06-15T10:00:00-03:00" },
+    { "nome": "2027",        "dhFatoGerador": "2027-06-15T10:00:00-03:00" }
+  ],
+  "aliquotas": {}
+}
